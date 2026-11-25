@@ -2,7 +2,7 @@
 
 Telegram bot for patients, a thin client of niramaya-api. Decision support only, synthetic data only.
 
-Sign in with the same code as the apps, then: `/today` (tick doses with buttons), `/meds`, `/allergies`, `/prescriptions` (PDF files), `/appointments` (book and cancel with buttons), `/language` (8 languages), `/logout`. Type any question about the record for a cited answer, or send a voice note. Dose reminders arrive on their own.
+Press **Sign in** (or /start the first time), send your email or phone, then the code. After that a button keyboard stays on screen: Today (tick doses), Care plan, Medicines, Prescriptions (PDF files), Appointments (book and cancel), Allergies, Ask a question, Language (8 languages), Sign out. There are no commands to remember. Type or speak any question about the record, in any language (the language is detected), for a cited answer. Dose reminders arrive on their own.
 
 ## Run
 ```

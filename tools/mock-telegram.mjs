@@ -61,7 +61,7 @@ http.createServer(async (req, res) => {
       if (!queue.length) await new Promise((r) => { waiters.push(r); setTimeout(r, Math.min(Number(p.timeout ?? 1), 2) * 1000); });
       const out = queue.splice(0, queue.length); return ok(res, out);
     }
-    case "sendMessage": outbox.push({ to: p.chat_id, text: p.text, keyboard: p.reply_markup?.inline_keyboard?.flat().map((b) => b.callback_data) }); return ok(res, { message_id: messageId++, chat: chatObj(p.chat_id), date: 0, text: p.text });
+    case "sendMessage": outbox.push({ to: p.chat_id, text: p.text, keyboard: p.reply_markup?.inline_keyboard?.flat().map((b) => b.callback_data), menu: p.reply_markup?.keyboard?.flat().map((b) => (typeof b === "string" ? b : b.text)) }); return ok(res, { message_id: messageId++, chat: chatObj(p.chat_id), date: 0, text: p.text });
     case "editMessageText": outbox.push({ to: p.chat_id, edited: true, text: p.text, keyboard: p.reply_markup?.inline_keyboard?.flat().map((b) => b.callback_data) }); return ok(res, { message_id: p.message_id, chat: chatObj(p.chat_id), date: 0, text: p.text });
     case "sendDocument": outbox.push({ to: p.chat_id, document: p.document }); return ok(res, { message_id: messageId++, chat: chatObj(p.chat_id), date: 0 });
     case "getFile": return ok(res, { file_id: p.file_id, file_path: p.file_id });

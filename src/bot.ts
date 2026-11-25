@@ -1,4 +1,4 @@
-import { Bot, Context, InlineKeyboard, InputFile } from "grammy";
+import { Bot, Context, InlineKeyboard, InputFile, Keyboard } from "grammy";
 import { spawn } from "node:child_process";
 import { api, ApiError } from "./api.js";
 import { config } from "./config.js";
@@ -18,11 +18,23 @@ export function createBot(): Bot {
   const lang = (ctx: Context) => store.get(ctx.chat!.id).lang;
   const say = (ctx: Context, key: string, vars?: Record<string, string | number>, extra: object = {}) =>
     ctx.reply(t(lang(ctx), key, vars), { parse_mode: "HTML", ...extra });
+  // Buttons, not slash commands. The keyboard stays on screen, so a patient never has to remember a word.
+  const readyKb = (l: string) => new Keyboard().text(t(l, "menu_today")).text(t(l, "menu_plan")).row().text(t(l, "menu_meds")).text(t(l, "menu_rx")).row()
+    .text(t(l, "menu_appts")).text(t(l, "menu_allergies")).row().text(t(l, "menu_ask")).text(t(l, "menu_language")).row().text(t(l, "menu_logout")).resized().persistent();
+  const signinKb = (l: string) => new Keyboard().text(t(l, "menu_signin")).text(t(l, "menu_language")).resized().persistent();
+  const cancelKb = (l: string) => new Keyboard().text(t(l, "menu_cancel")).resized().persistent();
   const requireLogin = (ctx: Context): boolean => {
     if (store.get(ctx.chat!.id).state === "ready") return true;
-    void say(ctx, "need_login");
+    void say(ctx, "need_login", undefined, { reply_markup: signinKb(lang(ctx)) });
     return false;
   };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  type Handler = (ctx: any) => unknown;
+  const actions = new Map<string, Handler>();
+  const cmd = (name: string, h: Handler) => { actions.set(name, h); bot.command(name, h); };
+  // every label in every language maps to one action, so changing language never breaks the buttons
+  const labels = new Map<string, string>();
+  for (const [code] of LANGUAGES) for (const key of ["today", "meds", "plan", "rx", "appts", "allergies", "language", "logout", "ask", "signin", "cancel"]) labels.set(t(code, `menu_${key}`), key);
 
   // Every failure ends up here, as one friendly message in the chat's language.
   bot.catch(async (err) => {
@@ -34,20 +46,22 @@ export function createBot(): Bot {
     try { await ctx.reply(errorText(l, code, e instanceof ApiError ? e.message : "")); } catch { /* chat unreachable */ }
   });
 
-  bot.command("start", async (ctx) => {
-    const s = store.get(ctx.chat.id);
-    if (s.state === "ready") return say(ctx, "signed_in", { name: esc(s.name ?? "") });
+  const start = async (ctx: Context) => {
+    const s = store.get(ctx.chat!.id);
+    if (s.state === "ready") return say(ctx, "signed_in", { name: esc(s.name ?? "") }, { reply_markup: readyKb(s.lang) });
     s.state = "new"; store.save();
-    await say(ctx, "welcome");
+    await say(ctx, "welcome", undefined, { reply_markup: cancelKb(s.lang) });
     s.state = "await_identifier" as never; store.save();
-  });
-  bot.command("help", (ctx) => ctx.reply(`${t(lang(ctx), "help")}\n${t(lang(ctx), "help_plan")}`));
-  bot.command("cancel", (ctx) => { store.reset(ctx.chat.id); return say(ctx, "cancelled"); });
-  bot.command("logout", async (ctx) => {
-    const s = store.get(ctx.chat.id);
-    if (s.refresh) await api(ctx.chat.id, "POST", "/api/auth/logout", { body: { refresh_token: s.refresh }, auth: false }).catch(() => undefined);
-    store.reset(ctx.chat.id);
-    return say(ctx, "signed_out");
+  };
+  bot.command("start", start);
+  bot.command("help", (ctx) => ctx.reply(t(lang(ctx), "help_intro"), { reply_markup: store.get(ctx.chat.id).state === "ready" ? readyKb(lang(ctx)) : signinKb(lang(ctx)) }));
+  const cancel = async (ctx: Context) => { store.reset(ctx.chat!.id); return say(ctx, "cancelled", undefined, { reply_markup: signinKb(lang(ctx)) }); };
+  bot.command("cancel", cancel);
+  cmd("logout", async (ctx: Context) => {
+    const s = store.get(ctx.chat!.id);
+    if (s.refresh) await api(ctx.chat!.id, "POST", "/api/auth/logout", { body: { refresh_token: s.refresh }, auth: false }).catch(() => undefined);
+    store.reset(ctx.chat!.id);
+    return say(ctx, "signed_out", undefined, { reply_markup: signinKb(lang(ctx)) });
   });
 
   async function showDoses(ctx: Context, edit = false) {
@@ -64,7 +78,7 @@ export function createBot(): Bot {
     if (edit) await ctx.editMessageText(text, { parse_mode: "HTML", reply_markup: kb });
     else await ctx.reply(text, { parse_mode: "HTML", reply_markup: kb });
   }
-  bot.command("today", async (ctx) => { if (requireLogin(ctx)) await showDoses(ctx); });
+  cmd("today", async (ctx) => { if (requireLogin(ctx)) await showDoses(ctx); });
 
   bot.callbackQuery(/^dose:(take|skip):(\d+)$/, async (ctx) => {
     const chat = ctx.chat!.id, s = store.get(chat);
@@ -93,7 +107,7 @@ export function createBot(): Bot {
     if (edit) await ctx.editMessageText(text, { parse_mode: "HTML", reply_markup: kb });
     else await ctx.reply(text, { parse_mode: "HTML", reply_markup: kb });
   }
-  bot.command("plan", async (ctx) => { if (requireLogin(ctx)) await showPlan(ctx); });
+  cmd("plan", async (ctx) => { if (requireLogin(ctx)) await showPlan(ctx); });
   bot.callbackQuery(/^plan:done:(\d+)$/, async (ctx) => {
     const chat = ctx.chat!.id, s = store.get(chat);
     const id = s.plan?.[Number(ctx.match[1])];
@@ -103,20 +117,20 @@ export function createBot(): Bot {
     await showPlan(ctx, true);
   });
 
-  bot.command("meds", async (ctx) => {
+  cmd("meds", async (ctx) => {
     if (!requireLogin(ctx)) return;
     const l = lang(ctx);
     const meds = await api<{ name: string; dose_text: string; times: string[]; status: string }[]>(ctx.chat.id, "GET", "/api/patients/me/medications?status=active");
     await ctx.reply(`${t(l, "meds_title")}\n${meds.map((m) => `• <b>${esc(m.name)}</b> ${esc(m.dose_text)} (${m.times.join(", ")})`).join("\n") || t(l, "meds_none")}`, { parse_mode: "HTML" });
   });
-  bot.command("allergies", async (ctx) => {
+  cmd("allergies", async (ctx) => {
     if (!requireLogin(ctx)) return;
     const l = lang(ctx);
     const a = await api<{ substance: string; reaction: string | null; severity: string | null }[]>(ctx.chat.id, "GET", "/api/patients/me/allergies");
     await ctx.reply(`${t(l, "allergies_title")}\n${a.map((x) => `• <b>${esc(x.substance)}</b>${x.reaction ? ", " + esc(x.reaction) : ""}${x.severity ? " (" + x.severity + ")" : ""}`).join("\n") || t(l, "allergies_none")}`, { parse_mode: "HTML" });
   });
 
-  bot.command("prescriptions", async (ctx) => {
+  cmd("prescriptions", async (ctx) => {
     if (!requireLogin(ctx)) return;
     const s = store.get(ctx.chat.id), l = s.lang;
     const list = await api<{ id: string; number: string | null; status: string; items: { name: string; action: string }[] }[]>(ctx.chat.id, "GET", "/api/patients/me/prescriptions");
@@ -136,10 +150,10 @@ export function createBot(): Bot {
   });
 
   // ---- the cited assistant ----
-  async function ask(ctx: Context, question: string, prefix = "") {
-    const chat = ctx.chat!.id, l = store.get(chat).lang;
+  async function ask(ctx: Context, question: string, prefix = "", answerLang?: string) {
+    const chat = ctx.chat!.id, l = answerLang ?? store.get(chat).lang;
     await ctx.replyWithChatAction("typing").catch(() => undefined);
-    const r = await api<AskResult>(chat, "POST", "/api/patients/me/ask/sync", { body: { question, language: l } });
+    const r = await api<AskResult>(chat, "POST", "/api/patients/me/ask/sync", { body: { question, language: answerLang ?? "auto" } });
     if (r.outcome === "emergency") return ctx.reply(`${prefix}🚨 <b>${t(l, "emergency")}</b>\n${esc(r.message ?? "")}`, { parse_mode: "HTML" });
     if (r.outcome === "refusal") return ctx.reply(`${prefix}<b>${t(l, "refusal")}</b>\n${esc(r.message ?? "")}`, { parse_mode: "HTML" });
     if (r.outcome !== "done") return ctx.reply(`${prefix}${esc(r.message ?? t(l, "error.generic"))}`, { parse_mode: "HTML" });
@@ -172,15 +186,15 @@ export function createBot(): Bot {
       catch (e) { return say(ctx, (e as NodeJS.ErrnoException).code === "ENOENT" ? "voice_needs_ffmpeg" : "voice_failed"); }
     }
     const form = new FormData();
-    form.set("language", l);
+    form.set("language", "auto");  // the language is detected from the voice
     form.set("audio", new Blob([new Uint8Array(audio)], { type: "audio/wav" }), "voice.wav");
-    const r = await api<{ transcript: string; answer: AskResult }>(chat, "POST", "/api/voice/turn", { form });
+    const r = await api<{ transcript: string; answer_language: string; answer: AskResult }>(chat, "POST", "/api/voice/turn", { form });
     await ctx.reply(t(l, "voice_heard", { text: esc(r.transcript) }), { parse_mode: "HTML" });
-    await ask(ctx, r.transcript);
+    await ask(ctx, r.transcript, "", r.answer_language);
   });
 
   // ---- appointments ----
-  bot.command("appointments", async (ctx) => {
+  cmd("appointments", async (ctx) => {
     if (!requireLogin(ctx)) return;
     const l = lang(ctx);
     const mine = await api<{ id: string; starts_at: string; status: string; doctor: string }[]>(ctx.chat.id, "GET", "/api/appointments/mine");
@@ -236,7 +250,7 @@ export function createBot(): Bot {
   });
 
   // ---- language ----
-  bot.command("language", async (ctx) => {
+  cmd("language", async (ctx) => {
     const kb = new InlineKeyboard();
     LANGUAGES.forEach(([code, name], i) => { kb.text(name, `lang:${code}`); if (i % 2 === 1) kb.row(); });
     await ctx.reply(t(lang(ctx), "language_pick"), { reply_markup: kb });
@@ -248,7 +262,20 @@ export function createBot(): Bot {
     s.lang = found[0]; store.save();
     if (s.state === "ready") await api(chat, "PATCH", "/api/me", { body: { preferred_language: found[0] } }).catch(() => undefined);
     await ctx.answerCallbackQuery();
-    await ctx.reply(t(s.lang, "language_set", { name: found[1] }));
+    await ctx.reply(t(s.lang, "language_set", { name: found[1] }), { reply_markup: s.state === "ready" ? readyKb(s.lang) : signinKb(s.lang) });
+  });
+
+  // ---- menu buttons ----
+  bot.hears(/.+/, async (ctx, next) => {
+    const key = labels.get((ctx.message?.text ?? "").trim());
+    if (!key) return next();
+    if (key === "signin") return start(ctx);
+    if (key === "cancel") return cancel(ctx);
+    if (key === "language") return (actions.get("language") as (c: Context) => unknown)(ctx);
+    if (!requireLogin(ctx)) return;
+    if (key === "ask") return say(ctx, "ask_prompt");
+    const name = ({ today: "today", meds: "meds", plan: "plan", rx: "prescriptions", appts: "appointments", allergies: "allergies", logout: "logout" } as Record<string, string>)[key];
+    return (actions.get(name) as (c: Context) => unknown)(ctx);
   });
 
   // ---- plain text: sign in steps, otherwise a question ----
@@ -270,7 +297,7 @@ export function createBot(): Bot {
       if (r.user.role !== "patient") { store.reset(chat); return say(ctx, "not_patient"); }
       Object.assign(s, { state: "ready", access: r.access_token, refresh: r.refresh_token, name: r.user.name, lang: s.lang !== "en" ? s.lang : r.user.preferred_language });
       store.save();
-      return say(ctx, "signed_in", { name: esc(r.user.name ?? "") });
+      return say(ctx, "signed_in", { name: esc(r.user.name ?? "") }, { reply_markup: readyKb(s.lang) });
     }
     if (text.length < 2) return;
     await ask(ctx, text);

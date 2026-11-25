@@ -64,5 +64,19 @@
  "error.SLOT_TAKEN": "ಆ ಸಮಯವನ್ನು ಈಗಷ್ಟೇ ಯಾರೋ ಬುಕ್ ಮಾಡಿದರು. ಬೇರೆಯದನ್ನು ಆರಿಸಿ.",
  "error.ALREADY_BOOKED_THAT_DAY": "ಆ ದಿನ ಈ ವೈದ್ಯರ ಜೊತೆ ನಿಮಗೆ ಈಗಾಗಲೇ ಭೇಟಿ ಇದೆ.",
  "error.TOO_MANY_APPOINTMENTS": "ಗರಿಷ್ಠ 3 ಮುಂಬರುವ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳನ್ನು ಮಾತ್ರ ಹೊಂದಬಹುದು.",
- "error.ACCOUNT_DISABLED": "ಈ ಖಾತೆ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ."
+ "error.ACCOUNT_DISABLED": "ಈ ಖಾತೆ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ.",
+ "plan_title": "<b>ನಿಮ್ಮ ಆರೈಕೆ ಯೋಜನೆ</b>",
+ "plan_none": "ನಿಮ್ಮ ವೈದ್ಯರಿಂದ ಈ ಸಮಯದಲ್ಲಿ ಏನೂ ಇಲ್ಲ.",
+ "plan_kind_advice": "ಸಲಹೆ",
+ "plan_kind_test": "ಪರೀಕ್ಷೆ",
+ "plan_kind_follow_up": "ಮುಂದಿನ ಭೇಟಿ",
+ "plan_status_pending": "ಮಾಡಬೇಕಾದ",
+ "plan_status_received": "ವರದಿಯನ್ನು ಸ್ವೀಕರಿಸಲಾಗಿದೆ, ವೈದ್ಯರಿಂದ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯುತ್ತಿದ್ದೇನೆ",
+ "plan_status_done": "ಮುಗಿದಿದೆ",
+ "plan_status_dismissed": "ಬಿಟ್ಟುಹೋದ",
+ "plan_due": "ಗಡುವು: {date}",
+ "plan_btn_done": "ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸಿ",
+ "plan_saved": "ಸೇವ್ಡ್.",
+ "plan_note": "ನೀವು ಆಪ್‌ನಲ್ಲಿ ಅಪ್ಲೋಡ್ ಮಾಡುವ ವರದಿಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಪರೀಕ್ಷೆಗಳಿಗೆ ಹೊಂದಿಸಲಾಗುತ್ತದೆ.",
+ "help_plan": "/plan ನಿಮ್ಮ ವೈದ್ಯರು ಏನು ಹೇಳಿದ್ದಾರೆ?"
 }

@@ -12,6 +12,7 @@ export interface Session {
   name?: string | null;
   doses?: Dose[];          // what the buttons on the last doses message refer to
   rx?: { id: string; number: string | null }[];
+  plan?: string[];
   book?: { doctors?: { id: string; name: string | null }[]; doctor?: string; day?: number; slots?: string[] };
   reminded?: string[];     // dose keys already reminded
 }

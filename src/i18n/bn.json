@@ -64,5 +64,19 @@
  "error.SLOT_TAKEN": "ওই সময়টি এইমাত্র কেউ বুক করেছেন। অন্যটি বেছে নিন।",
  "error.ALREADY_BOOKED_THAT_DAY": "সেদিন এই ডাক্তারের সঙ্গে আপনার আগে থেকেই ভিজিট আছে।",
  "error.TOO_MANY_APPOINTMENTS": "সর্বাধিক ৩টি আসন্ন অ্যাপয়েন্টমেন্ট থাকতে পারে।",
- "error.ACCOUNT_DISABLED": "এই অ্যাকাউন্টটি নিষ্ক্রিয়।"
+ "error.ACCOUNT_DISABLED": "এই অ্যাকাউন্টটি নিষ্ক্রিয়।",
+ "plan_title": "<b>আপনার যত্ন পরিকল্পনা</b>",
+ "plan_none": "আপনার চিকিৎসকের তরফ থেকে এখনই কিছু করার নেই।",
+ "plan_kind_advice": "পরামর্শ",
+ "plan_kind_test": "পরীক্ষা",
+ "plan_kind_follow_up": "পরবর্তী দেখা",
+ "plan_status_pending": "করণীয়",
+ "plan_status_received": "রিপোর্ট পেয়েছি, চিকিৎসক নিশ্চিত করার জন্য অপেক্ষা করছি।",
+ "plan_status_done": "সম্পন্ন",
+ "plan_status_dismissed": "বাদ",
+ "plan_due": "শেষ তারিখ: {date}",
+ "plan_btn_done": "সম্পন্ন চিহ্নিত করুন",
+ "plan_saved": "সংরক্ষিত।",
+ "plan_note": "আপনি অ্যাপ-এ আপলোড করা রিপোর্টগুলি স্বয়ংক্রিয়ভাবে পরীক্ষার সঙ্গে মিলিয়ে দেখা হয়।",
+ "help_plan": "/plan আপনার চিকিৎসক আপনাকে যা করতে বলেছেন"
 }

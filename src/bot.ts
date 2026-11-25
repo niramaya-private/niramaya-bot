@@ -41,7 +41,7 @@ export function createBot(): Bot {
     await say(ctx, "welcome");
     s.state = "await_identifier" as never; store.save();
   });
-  bot.command("help", (ctx) => say(ctx, "help"));
+  bot.command("help", (ctx) => ctx.reply(`${t(lang(ctx), "help")}\n${t(lang(ctx), "help_plan")}`));
   bot.command("cancel", (ctx) => { store.reset(ctx.chat.id); return say(ctx, "cancelled"); });
   bot.command("logout", async (ctx) => {
     const s = store.get(ctx.chat.id);
@@ -73,6 +73,34 @@ export function createBot(): Bot {
     await api(chat, "POST", "/api/patients/me/doses", { body: { medication_id: d.medication_id, scheduled_at: d.scheduled_at, status: ctx.match[1] === "take" ? "taken" : "skipped" } });
     await ctx.answerCallbackQuery({ text: t(s.lang, "dose_done") });
     await showDoses(ctx, true);
+  });
+
+  type PlanItem = { id: string; kind: "advice" | "test" | "follow_up"; text: string; status: string; due_on: string | null };
+  async function showPlan(ctx: Context, edit = false) {
+    const chat = ctx.chat!.id, s = store.get(chat), l = s.lang;
+    const plan = await api<{ items: PlanItem[] }>(chat, "GET", "/api/patients/me/care-plan");
+    const open = plan.items.filter((i) => i.status !== "dismissed");
+    s.plan = open.map((i) => i.id); store.save();
+    const kb = new InlineKeyboard();
+    const lines = open.map((it, i) => {
+      const can = it.kind !== "test" && it.status === "pending";
+      if (can) kb.text(`✅ ${t(l, "plan_btn_done")}: ${it.text}`.slice(0, 60), `plan:done:${i}`).row();
+      const due = it.due_on && it.status === "pending" ? `, ${t(l, "plan_due", { date: new Date(it.due_on).toLocaleDateString("en-GB", { timeZone: IST, day: "2-digit", month: "short" }) })}` : "";
+      const what = it.kind === "follow_up" ? "" : `: <b>${esc(it.text)}</b>`;  // the follow up wording is ours, so it is localised here
+      return `• ${t(l, `plan_kind_${it.kind}`)}${what} (${t(l, `plan_status_${it.status}`)}${due})`;
+    });
+    const text = `${t(l, "plan_title")}\n${lines.join("\n") || t(l, "plan_none")}\n\n${t(l, "plan_note")}`;
+    if (edit) await ctx.editMessageText(text, { parse_mode: "HTML", reply_markup: kb });
+    else await ctx.reply(text, { parse_mode: "HTML", reply_markup: kb });
+  }
+  bot.command("plan", async (ctx) => { if (requireLogin(ctx)) await showPlan(ctx); });
+  bot.callbackQuery(/^plan:done:(\d+)$/, async (ctx) => {
+    const chat = ctx.chat!.id, s = store.get(chat);
+    const id = s.plan?.[Number(ctx.match[1])];
+    if (!id) return ctx.answerCallbackQuery({ text: t(s.lang, "error.generic") });
+    await api(chat, "PATCH", `/api/care-items/${id}`, { body: { status: "done" } });
+    await ctx.answerCallbackQuery({ text: t(s.lang, "plan_saved") });
+    await showPlan(ctx, true);
   });
 
   bot.command("meds", async (ctx) => {

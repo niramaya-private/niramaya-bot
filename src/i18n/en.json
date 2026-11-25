@@ -64,5 +64,19 @@
  "error.SLOT_TAKEN": "Someone just booked that time. Pick another.",
  "error.ALREADY_BOOKED_THAT_DAY": "You already have a visit with this doctor that day.",
  "error.TOO_MANY_APPOINTMENTS": "You can have at most 3 upcoming appointments.",
- "error.ACCOUNT_DISABLED": "This account is disabled."
+ "error.ACCOUNT_DISABLED": "This account is disabled.",
+ "plan_title": "<b>Your care plan</b>",
+ "plan_none": "Nothing from your doctor to do right now.",
+ "plan_kind_advice": "Advice",
+ "plan_kind_test": "Test",
+ "plan_kind_follow_up": "Follow up",
+ "plan_status_pending": "to do",
+ "plan_status_received": "report received, waiting for the doctor to confirm",
+ "plan_status_done": "done",
+ "plan_status_dismissed": "skipped",
+ "plan_due": "Due: {date}",
+ "plan_btn_done": "Mark done",
+ "plan_saved": "Saved.",
+ "plan_note": "Reports you upload in the app are matched to the tests automatically.",
+ "help_plan": "/plan what your doctor asked you to do"
 }

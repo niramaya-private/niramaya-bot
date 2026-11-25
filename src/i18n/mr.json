@@ -64,5 +64,19 @@
  "error.SLOT_TAKEN": "ती वेळ आत्ताच कोणीतरी बुक केली. दुसरी निवडा.",
  "error.ALREADY_BOOKED_THAT_DAY": "त्या दिवशी या डॉक्टरांसोबत तुमची आधीच भेट आहे.",
  "error.TOO_MANY_APPOINTMENTS": "जास्तीत जास्त 3 येणाऱ्या अपॉइंटमेंट असू शकतात.",
- "error.ACCOUNT_DISABLED": "हे खाते बंद आहे."
+ "error.ACCOUNT_DISABLED": "हे खाते बंद आहे.",
+ "plan_title": "<b>तुमचा आरोग्यविषयक आराखडा</b>",
+ "plan_none": "तुमच्या डॉक्टरांकडून आत्ता काहीही नाही.",
+ "plan_kind_advice": "सल्ला",
+ "plan_kind_test": "तपासणी",
+ "plan_kind_follow_up": "पुढील तपासणी",
+ "plan_status_pending": "करण्यासारखे",
+ "plan_status_received": "अहवाल प्राप्त झाला आहे, डॉक्टरांकडून पुष्टीकरणाची प्रतीक्षा आहे.",
+ "plan_status_done": "पूर्ण झाले",
+ "plan_status_dismissed": "छोटया",
+ "plan_due": "नियत तारीख: {date}",
+ "plan_btn_done": "पूर्ण म्हणून चिन्हांकित करा",
+ "plan_saved": "सेव्ह केलेले.",
+ "plan_note": "तुम्ही अ‍ॅपमध्ये अपलोड केलेले अहवाल आपोआप चाचण्यांशी जुळतात.",
+ "help_plan": "/plan डॉक्टरांनी तुम्हाला काय करण्यास सांगितले आहे ते मजकूर आहे."
 }

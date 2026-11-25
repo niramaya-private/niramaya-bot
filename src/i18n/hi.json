@@ -64,5 +64,19 @@
  "error.SLOT_TAKEN": "वह समय अभी किसी ने बुक कर लिया। दूसरा चुनें।",
  "error.ALREADY_BOOKED_THAT_DAY": "उस दिन इस डॉक्टर के साथ आपकी पहले से मुलाक़ात है।",
  "error.TOO_MANY_APPOINTMENTS": "आपकी ज़्यादा से ज़्यादा 3 आने वाली अपॉइंटमेंट हो सकती हैं।",
- "error.ACCOUNT_DISABLED": "यह खाता बंद है।"
+ "error.ACCOUNT_DISABLED": "यह खाता बंद है।",
+ "plan_title": "<b>आपकी देखभाल योजना</b>",
+ "plan_none": "अभी आपके चिकित्सक से कुछ नहीं हुआ है।",
+ "plan_kind_advice": "सलाह",
+ "plan_kind_test": "जाँच",
+ "plan_kind_follow_up": "अगली मुलाक़ात",
+ "plan_status_pending": "करने योग्य",
+ "plan_status_received": "रिपोर्ट प्राप्त हुआ है, चिकित्सक से पुष्टि की प्रतीक्षा है।",
+ "plan_status_done": "पूरा हुआ",
+ "plan_status_dismissed": "छोड़ा",
+ "plan_due": "नियत तिथि: {date}",
+ "plan_btn_done": "पूरा हुआ चिह्नित करें",
+ "plan_saved": "सहेजा गया।",
+ "plan_note": "ऐप में आप जो रिपोर्ट अपलोड करते हैं, वे स्वचालित रूप से परीक्षणों से मेल खाते हैं।",
+ "help_plan": "/plan आपके चिकित्सक ने आपको क्या करने के लिए कहा था?"
 }

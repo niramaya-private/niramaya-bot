@@ -20,7 +20,7 @@ export function createBot(): Bot {
     ctx.reply(t(lang(ctx), key, vars), { parse_mode: "HTML", ...extra });
   // Buttons, not slash commands. The keyboard stays on screen, so a patient never has to remember a word.
   const readyKb = (l: string) => new Keyboard().text(t(l, "menu_today")).text(t(l, "menu_plan")).row().text(t(l, "menu_meds")).text(t(l, "menu_rx")).row()
-    .text(t(l, "menu_appts")).text(t(l, "menu_allergies")).row().text(t(l, "menu_ask")).text(t(l, "menu_language")).row().text(t(l, "menu_logout")).resized().persistent();
+    .text(t(l, "menu_appts")).text(t(l, "menu_allergies")).row().text(t(l, "menu_visit")).text(t(l, "menu_privacy")).row().text(t(l, "menu_ask")).text(t(l, "menu_language")).row().text(t(l, "menu_logout")).resized().persistent();
   const signinKb = (l: string) => new Keyboard().text(t(l, "menu_signin")).text(t(l, "menu_language")).resized().persistent();
   const cancelKb = (l: string) => new Keyboard().text(t(l, "menu_cancel")).resized().persistent();
   const requireLogin = (ctx: Context): boolean => {
@@ -34,7 +34,7 @@ export function createBot(): Bot {
   const cmd = (name: string, h: Handler) => { actions.set(name, h); bot.command(name, h); };
   // every label in every language maps to one action, so changing language never breaks the buttons
   const labels = new Map<string, string>();
-  for (const [code] of LANGUAGES) for (const key of ["today", "meds", "plan", "rx", "appts", "allergies", "language", "logout", "ask", "signin", "cancel"]) labels.set(t(code, `menu_${key}`), key);
+  for (const [code] of LANGUAGES) for (const key of ["today", "meds", "plan", "rx", "appts", "allergies", "language", "logout", "ask", "signin", "cancel", "visit", "privacy"]) labels.set(t(code, `menu_${key}`), key);
 
   // Every failure ends up here, as one friendly message in the chat's language.
   bot.catch(async (err) => {
@@ -115,6 +115,24 @@ export function createBot(): Bot {
     await api(chat, "PATCH", `/api/care-items/${id}`, { body: { status: "done" } });
     await ctx.answerCallbackQuery({ text: t(s.lang, "plan_saved") });
     await showPlan(ctx, true);
+  });
+
+  const fmtWhen = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: IST, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  cmd("visit", async (ctx: Context) => {
+    if (!requireLogin(ctx)) return;
+    const l = lang(ctx);
+    const rows = await api<{ lines: string[]; machine_translated: boolean; number: string | null; created_at: string }[]>(ctx.chat!.id, "GET", "/api/patients/me/visit-summaries");
+    if (!rows.length) return say(ctx, "visit_none");
+    const v = rows[0];
+    await ctx.reply(`<b>${t(l, "visit_title")}</b> (${esc(v.number ?? "")}, ${fmtWhen(v.created_at)})\n${v.lines.map((x) => `• ${esc(x)}`).join("\n")}${v.machine_translated ? `\n\n<i>${t(l, "visit_machine")}</i>` : ""}`, { parse_mode: "HTML" });
+  });
+  cmd("privacy", async (ctx: Context) => {
+    if (!requireLogin(ctx)) return;
+    const l = lang(ctx);
+    const a = await api<{ grants: { who: string | null; scopes: string[]; until: string; ended: string | null; active: boolean; emergency: boolean }[]; events: { when: string; who: string; verb: string }[] }>(ctx.chat!.id, "GET", "/api/patients/me/access-log");
+    const g = a.grants.filter((x) => x.active || x.emergency).slice(0, 6).map((x) => `• <b>${esc(x.who ?? "")}</b> (${x.scopes.join(", ")}) ${x.emergency ? "🚨 " + t(l, "access_emergency") + " " : ""}${x.active ? t(l, "access_until", { when: fmtWhen(x.until) }) : t(l, "access_ended")}`);
+    const e = a.events.slice(0, 6).map((x) => `• ${fmtWhen(x.when)} ${esc(x.who)} ${t(l, x.verb === "changed" ? "access_changed" : "access_viewed")}`);
+    await ctx.reply(`<b>${t(l, "access_title")}</b>\n${g.join("\n") || t(l, "access_none")}\n\n<b>${t(l, "access_events")}</b>\n${e.join("\n") || "-"}\n\n<i>${t(l, "access_note")}</i>`, { parse_mode: "HTML" });
   });
 
   cmd("meds", async (ctx) => {
@@ -274,7 +292,7 @@ export function createBot(): Bot {
     if (key === "language") return (actions.get("language") as (c: Context) => unknown)(ctx);
     if (!requireLogin(ctx)) return;
     if (key === "ask") return say(ctx, "ask_prompt");
-    const name = ({ today: "today", meds: "meds", plan: "plan", rx: "prescriptions", appts: "appointments", allergies: "allergies", logout: "logout" } as Record<string, string>)[key];
+    const name = ({ today: "today", meds: "meds", plan: "plan", rx: "prescriptions", appts: "appointments", allergies: "allergies", logout: "logout", visit: "visit", privacy: "privacy" } as Record<string, string>)[key];
     return (actions.get(name) as (c: Context) => unknown)(ctx);
   });
 

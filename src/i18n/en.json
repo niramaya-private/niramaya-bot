@@ -89,5 +89,19 @@
  "menu_signin": "Sign in",
  "menu_cancel": "Cancel",
  "ask_prompt": "Type or speak your question about your record, in any language.",
- "help_intro": "Use the buttons below. Or type or speak any question about your record, in any language. For emergencies call 112."
+ "help_intro": "Use the buttons below. Or type or speak any question about your record, in any language. For emergencies call 112.",
+ "menu_visit": "Last visit",
+ "menu_privacy": "Who saw my data",
+ "visit_title": "Summary of your last visit",
+ "visit_none": "No visit summary yet.",
+ "visit_machine": "Translated by machine, not reviewed by a person.",
+ "access_title": "Who can see your record",
+ "access_none": "Nobody has access right now.",
+ "access_events": "Recent activity",
+ "access_emergency": "Emergency access",
+ "access_ended": "ended",
+ "access_note": "Everyone who opens your record is written here.",
+ "access_until": "Until: {when}",
+ "access_viewed": "viewed your record",
+ "access_changed": "changed your record"
 }
